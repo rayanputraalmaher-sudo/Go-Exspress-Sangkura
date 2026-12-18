@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DriveKas · Go Exspress Sangkura</title>
+  <link rel="icon" type="image/png" href="assets/img/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: {
+              950: '#071733',
+              900: '#0D254F',
+              800: '#14356E',
+              700: '#1E478C',
+              100: '#E8EEF8',
+              50: '#F4F7FC',
+            },
+            brand: {
+              500: '#F06A14',
+              600: '#D9580A',
+              400: '#FF8533',
+              100: '#FFE8D6',
+              50: '#FFF5EC',
+            },
+          },
+          boxShadow: {
+            card: '0 8px 26px -6px rgba(13, 37, 79, 0.08), 0 2px 8px -2px rgba(13, 37, 79, 0.04)',
+            float: '0 10px 30px -6px rgba(240, 106, 20, 0.45)',
+            nav: '0 -8px 28px -8px rgba(13, 37, 79, 0.12)',
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen antialiased pb-28">
+  <div id="app" class="min-h-screen relative">
+    <!-- Rendered dynamically -->
+    <div id="view-beranda" class="fade-in">
+      <!-- Hero Section -->
+      <header class="hero-gradient relative overflow-hidden pt-5 pb-7 px-4 sm:px-6">
+        <!-- Decorative concentric arcs matching BookCabin header -->
+        <div class="hero-arc absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[520px]"></div>
+        <div class="hero-arc absolute -top-10 left-1/2 -translate-x-1/2 w-[380px] h-[380px]"></div>
+
+        <div class="max-w-5xl mx-auto relative z-10">
+          <!-- Top Bar -->
+          <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-2">
+              <img src="assets/img/logo-192.png" alt="Logo Go Exspress Sangkura" class="w-11 h-11 rounded-full bg-white p-0.5 shadow-card object-cover shrink-0 ring-2 ring-white/40" />
+              <div>
+                <h1 class="text-white font-extrabold tracking-[0.16em] text-base sm:text-xl leading-none">DRIVEKAS</h1>
+                <p class="text-[11px] text-white/85 mt-0.5 font-semibold">Go Exspress Sangkura</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="month-select" class="sr-only">Pilih Bulan</label>
+              <select id="month-select" class="bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-full border border-white/25 backdrop-blur-sm outline-none cursor-pointer transition">
+                <option value="2026-12" class="text-navy-900">Desember 2026</option>
+                <option value="2026-11" class="text-navy-900">November 2026</option>
+                <option value="all" class="text-navy-900">Semua Bulan</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 4 Circular Shortcut Icons (BookCabin signature top row) -->
+          <div class="grid grid-cols-4 gap-3 sm:gap-6 max-w-xl mx-auto mb-6">
+            <button type="button" data-quick="add-order" class="group flex flex-col items-center gap-2 focus:outline-none">
+              <span class="w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-white/20 p-1.5 backdrop-blur-sm transition group-hover:scale-105 group-active:scale-95">
+                <span class="w-full h-full rounded-full bg-white flex items-center justify-center shadow-card text-brand-500">
+                  <i data-lucide="navigation" class="w-7 h-7"></i>
+                </span>
+              </span>
+              <span class="text-[11px] sm:text-xs font-semibold text-white text-center leading-tight drop-shadow-sm">Catat<br/>Order</span>
+            </button>
+            <button type="button" data-quick="add-expense" class="group flex flex-col items-center gap-2 focus:outline-none">
+              <span class="w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-white/20 p-1.5 backdrop-blur-sm transition group-hover:scale-105 group-active:scale-95">
+                <span class="w-full h-full rounded-full bg-white flex items-center justify-center shadow-card text-brand-500">
+                  <i data-lucide="fuel" class="w-7 h-7"></i>
+                </span>
+              </span>
+              <span class="text-[11px] sm:text-xs font-semibold text-white text-center leading-tight drop-shadow-sm">Catat<br/>Biaya</span>
+            </button>
+            <button type="button" data-quick="add-service" class="group flex flex-col items-center gap-2 focus:outline-none">
+              <span class="w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-white/20 p-1.5 backdrop-blur-sm transition group-hover:scale-105 group-active:scale-95">
+                <span class="w-full h-full rounded-full bg-white flex items-center justify-center shadow-card text-brand-500">
+                  <i data-lucide="wrench" class="w-7 h-7"></i>
+                </span>
+              </span>
+              <span class="text-[11px] sm:text-xs font-semibold text-white text-center leading-tight drop-shadow-sm">Log<br/>Servis</span>
+            </button>
+            <button type="button" data-quick="export-csv" class="group flex flex-col items-center gap-2 focus:outline-none">
+              <span class="w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-white/20 p-1.5 backdrop-blur-sm transition group-hover:scale-105 group-active:scale-95">
+                <span class="w-full h-full rounded-full bg-white flex items-center justify-center shadow-card text-brand-500">
+                  <i data-lucide="file-spreadsheet" class="w-7 h-7"></i>
+                </span>
+              </span>
+              <span class="text-[11px] sm:text-xs font-semibold text-white text-center leading-tight drop-shadow-sm">Ekspor<br/>CSV</span>
+            </button>
+          </div>
+
+          <!-- 5-Item Connected White Pill Bar (BookCabin middle row with green badges) -->
+          <div class="bg-white/95 backdrop-blur-md rounded-[22px] shadow-card p-1.5 grid grid-cols-5 divide-x divide-slate-100 max-w-2xl mx-auto">
+            <button type="button" data-platform-jump="GoCar" class="relative flex flex-col items-center py-2.5 px-1 rounded-l-[18px] hover:bg-brand-50 transition">
+              <span class="w-10 h-10 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center mb-1">
+                <i data-lucide="car" class="w-5 h-5"></i>
+              </span>
+              <span class="text-[10.5px] sm:text-xs font-semibold text-navy-900">GoCar</span>
+            </button>
+            <button type="button" data-platform-jump="Grab" class="relative flex flex-col items-center py-2.5 px-1 hover:bg-brand-50 transition">
+              <span class="absolute -top-2.5 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold shadow-sm">Aktif</span>
+              <span class="w-10 h-10 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center mb-1">
+                <i data-lucide="zap" class="w-5 h-5"></i>
+              </span>
+              <span class="text-[10.5px] sm:text-xs font-semibold text-navy-900">Grab</span>
+            </button>
+            <button type="button" data-tab-jump="offline" class="relative flex flex-col items-center py-2.5 px-1 hover:bg-brand-50 transition">
+              <span class="absolute -top-2.5 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold shadow-sm">Baru</span>
+              <span class="w-10 h-10 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center mb-1">
+                <i data-lucide="map-pin" class="w-5 h-5"></i>
+              </span>
+              <span class="text-[10.5px] sm:text-xs font-semibold text-navy-900">Offline</span>
+            </button>
+            <button type="button" data-quick="scroll-charts" class="relative flex flex-col items-center py-2.5 px-1 hover:bg-brand-50 transition">
+              <span class="w-10 h-10 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center mb-1">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+              </span>
+              <span class="text-[10.5px] sm:text-xs font-semibold text-navy-900">Tren</span>
+            </button>
+            <button type="button" data-tab-jump="keuangan" data-subtab="servis" class="relative flex flex-col items-center py-2.5 px-1 rounded-r-[18px] hover:bg-brand-50 transition">
+              <span class="absolute -top-2.5 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold shadow-sm">Oli</span>
+              <span class="w-10 h-10 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center mb-1">
+                <i data-lucide="shield-check" class="w-5 h-5"></i>
+              </span>
+              <span class="text-[10.5px] sm:text-xs font-semibold text-navy-900">Servis</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Body Content -->
+      <main class="max-w-5xl mx-auto px-4 sm:px-6 -mt-2 space-y-6">
+        <!-- Prominent Orange Carousel Banner -->
+        <section>
+          <div id="hero-carousel" class="orange-banner rounded-[24px] shadow-card p-5 sm:p-7 text-white relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 w-44 h-44 rounded-full bg-white/15"></div>
+            <div class="absolute right-8 top-4 w-20 h-20 rounded-full bg-white/10"></div>
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div class="space-y-1.5 max-w-lg">
+                <p id="banner-eyebrow" class="text-xs sm:text-sm font-medium text-white/90">Ringkasan Keuangan · Desember 2026</p>
+                <h2 id="banner-title" class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">Rp 810.100</h2>
+                <p id="banner-desc" class="text-xs sm:text-sm text-white/90 leading-relaxed">Pendapatan bersih setelah pengeluaran harian dan servis.</p>
+                <div class="pt-2">
+                  <button id="banner-cta" type="button" class="inline-flex items-center gap-1.5 bg-navy-900 hover:bg-navy-950 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full shadow-md transition">
+                    <span>Lihat Rincian</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="hidden sm:flex items-center justify-center w-28 h-28 rounded-3xl bg-white/15 backdrop-blur-sm border border-white/20 shrink-0">
+                <i id="banner-icon" data-lucide="wallet" class="w-14 h-14 text-white"></i>
+              </div>
+            </div>
+          </div>
+          <!-- Carousel Dots -->
+          <div class="flex items-center justify-center gap-2 mt-3" id="carousel-dots">
+            <button type="button" data-slide="0" aria-label="Slide 1" class="h-2 w-7 rounded-full bg-brand-500 transition-all"></button>
+            <button type="button" data-slide="1" aria-label="Slide 2" class="h-2 w-2 rounded-full bg-navy-900/25 hover:bg-navy-900/50 transition-all"></button>
+            <button type="button" data-slide="2" aria-label="Slide 3" class="h-2 w-2 rounded-full bg-navy-900/25 hover:bg-navy-900/50 transition-all"></button>
+          </div>
+        </section>
+
+        <!-- Quick Launch: Layanan Antar Offline -->
+        <button type="button" data-tab-jump="offline" class="w-full text-left bg-white hover:bg-navy-50/40 rounded-[22px] shadow-card p-4 flex items-center justify-between gap-3 border border-slate-100 transition group">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <span class="w-12 h-12 rounded-2xl orange-fab text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition">
+              <i data-lucide="satellite" class="w-6 h-6"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-extrabold text-navy-900">Layanan Antar Offline</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-bold">Rp 7.500/KM</span>
+              </div>
+              <p class="text-xs text-slate-500 truncate mt-0.5">Peta satelit, titik mulai–jemput–tujuan, rute otomatis & estimasi tol</p>
+            </div>
+          </div>
+          <span class="w-9 h-9 rounded-full bg-slate-100 group-hover:bg-brand-50 text-navy-900 group-hover:text-brand-500 flex items-center justify-center shrink-0 transition">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </span>
+        </button>
+
+        <!-- Primary KPI Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="kpi-grid"></section>
+
+        <!-- Secondary Efficiency Strip -->
+        <section class="bg-white rounded-[22px] shadow-card p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100" id="efficiency-strip"></section>
+
+        <!-- Data Anomaly Banner (if any 2016 year typo exists) -->
+        <div id="anomaly-alert" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+            <div class="text-xs sm:text-sm text-amber-900">
+              <p class="font-semibold">Ditemukan 1 order bertahun 2016 (baris 28 Excel)</p>
+              <p class="text-amber-800 mt-0.5">Grab Standar · 2016-11-11 · LAKSANA · Rp 46.800. Periksa di tab Aktivitas jika ingin memperbaiki tahunnya menjadi 2026.</p>
+            </div>
+          </div>
+          <button type="button" id="btn-fix-anomaly" class="shrink-0 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3 py-1.5 rounded-full transition">Lihat</button>
+        </div>
+
+        <!-- Charts Section -->
+        <section id="charts-section" class="space-y-4">
+          <div class="bg-white rounded-[24px] shadow-card p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-navy-900">Tren Harian</h3>
+                <p id="trend-subtitle" class="text-xs text-slate-500">Penerimaan order vs pengeluaran & servis harian</p>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] font-medium text-slate-600">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-navy-900"></span>Penerimaan</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>Biaya</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Bersih</span>
+              </div>
+            </div>
+            <div class="relative h-64 sm:h-72">
+              <canvas id="chart-daily"></canvas>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-[24px] shadow-card p-5">
+              <h3 class="text-base font-bold text-navy-900 mb-1">Penerimaan per Layanan</h3>
+              <p class="text-xs text-slate-500 mb-4">Distribusi GoCar, Grab, dan order Offline</p>
+              <div class="relative h-60">
+                <canvas id="chart-services"></canvas>
+              </div>
+              <div id="service-breakdown-list" class="mt-4 space-y-2 text-xs"></div>
+            </div>
+
+            <div class="bg-white rounded-[24px] shadow-card p-5">
+              <h3 class="text-base font-bold text-navy-900 mb-1">Rincian Pengeluaran Harian</h3>
+              <p class="text-xs text-slate-500 mb-4">Total biaya operasional berdasarkan kategori</p>
+              <div class="relative h-60">
+                <canvas id="chart-expenses"></canvas>
+              </div>
+              <div id="expense-breakdown-list" class="mt-4 space-y-2 text-xs"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Top Rute / Destinasi Populer (BookCabin Arch Cards!) -->
+        <section class="pt-1">
+          <div class="flex items-end justify-between mb-4">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-navy-900">Rute & Destinasi Terbanyak</h3>
+              <p class="text-xs text-slate-500">Berdasarkan catatan order yang paling sering menghasilkan</p>
+            </div>
+            <button type="button" data-tab-jump="aktivitas" class="text-xs font-semibold text-brand-500 hover:text-brand-600 flex items-center gap-1">
+              Semua <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="top-destinations" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- VIEW 2: AKTIVITAS (BookCabin "Pesanan" style) -->
+    <div id="view-aktivitas" class="hidden fade-in">
+      <header class="navy-header pt-5 pb-12 px-4 sm:px-6 text-white">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold">Aktivitas Order</h1>
+            <p id="aktivitas-header-sub" class="text-xs text-white/75 mt-0.5">Riwayat perjalanan GoCar, Grab & Offline</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-reset-order-filter" title="Reset Filter" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center transition">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-quick="add-order" title="Tambah Order" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center transition">
+              <i data-lucide="plus" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="max-w-5xl mx-auto -mt-6 bg-[#F4F6FA] rounded-t-[28px] px-4 sm:px-6 pt-5 pb-6 space-y-4">
+        <!-- Filters Card -->
+        <div class="bg-white rounded-[22px] shadow-card p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="order-search" type="text" placeholder="Cari catatan, tujuan, layanan, metode..." class="w-full bg-slate-50 border border-slate-200 rounded-full pl-10 pr-4 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+            </div>
+            <select id="order-month-filter" class="bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm font-medium text-navy-900 outline-none focus:border-brand-500">
+              <option value="all">Semua Bulan</option>
+              <option value="2026-12">Desember 2026</option>
+              <option value="2026-11">November 2026</option>
+              <option value="2016-11">November 2016 (Cek)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="platform-filter-pills">
+            <button type="button" data-pfilter="all" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-navy-900 text-white shrink-0 transition">Semua</button>
+            <button type="button" data-pfilter="GoCar" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">GoCar</button>
+            <button type="button" data-pfilter="Grab" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Grab</button>
+            <button type="button" data-pfilter="Offline" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Offline</button>
+          </div>
+        </div>
+
+        <!-- Filtered Summary Bar -->
+        <div id="orders-summary-bar" class="bg-white rounded-2xl shadow-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"></div>
+
+        <!-- Order List -->
+        <div id="orders-list" class="space-y-3"></div>
+      </main>
+    </div>
+
+    <!-- VIEW: ORDER OFFLINE (Peta Satelit + Tarif Rp 7.500/KM + Estimasi Tol) -->
+    <div id="view-offline" class="hidden fade-in">
+      <header class="navy-header pt-5 pb-12 px-4 sm:px-6 text-white">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl sm:text-2xl font-bold">Order Offline</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold">Satelit</span>
+            </div>
+            <p class="text-xs text-white/75 mt-0.5">Hitung jarak rute, tarif Rp 7.500/KM & estimasi tol Gol. I</p>
+          </div>
+          <button type="button" id="btn-offline-reset" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center transition" title="Reset Titik">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="max-w-5xl mx-auto -mt-6 bg-[#F4F6FA] rounded-t-[28px] px-4 sm:px-6 pt-5 pb-6 space-y-4">
+        <!-- Interactive Mode Notice -->
+        <div class="bg-white rounded-2xl shadow-card p-3.5 flex items-start gap-2.5 border border-sky-100">
+          <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5"></i>
+          <p class="text-[11.5px] text-slate-600 leading-relaxed">
+            Peta satelit memakai citra <strong>ArcGIS World Imagery</strong> & rute jalan otomatis <strong>OSRM</strong> (tanpa API key berbayar). Estimasi tol memakai referensi tarif <strong>Golongan I (2026)</strong>; ketuk <strong>Buka di Google Maps</strong> untuk navigasi & cek lalu lintas/tol real-time.
+          </p>
+        </div>
+
+        <!-- Point Selector & Search Card -->
+        <div class="bg-white rounded-[24px] shadow-card p-4 sm:p-5 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm sm:text-base font-bold text-navy-900">1. Tentukan 3 Titik Perjalanan</h2>
+            <span class="text-[11px] text-slate-500">Pilih titik lalu ketuk peta / cari</span>
+          </div>
+
+          <!-- 3 Point Rows -->
+          <div class="space-y-2.5">
+            <!-- Titik Mulai -->
+            <div data-point-row="start" class="point-row rounded-2xl border-2 border-navy-900 bg-navy-50/60 p-3 cursor-pointer transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-navy-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">M</span>
+                <div class="flex-1 min-w-0">
+                  <label class="block text-[10.5px] font-bold uppercase tracking-wider text-navy-900">Titik Mulai (Posisi Driver)</label>
+                  <input id="off-start-label" type="text" placeholder="Ketuk peta atau cari lokasi mulai..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                </div>
+                <button type="button" id="btn-gps-start" title="Gunakan GPS Saya" class="px-2.5 py-1.5 rounded-full bg-white hover:bg-brand-50 text-navy-900 border border-slate-200 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition">
+                  <i data-lucide="crosshair" class="w-3.5 h-3.5 text-brand-500"></i> GPS
+                </button>
+              </div>
+            </div>
+
+            <!-- Titik Jemput -->
+            <div data-point-row="pickup" class="point-row rounded-2xl border border-slate-200 bg-slate-50/60 p-3 cursor-pointer transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">J</span>
+                <div class="flex-1 min-w-0">
+                  <label class="block text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">Titik Jemput Pelanggan</label>
+                  <input id="off-pickup-label" type="text" placeholder="Ketuk peta atau cari alamat jemput..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Titik Tujuan -->
+            <div data-point-row="dropoff" class="point-row rounded-2xl border border-slate-200 bg-slate-50/60 p-3 cursor-pointer transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-brand-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0">T</span>
+                <div class="flex-1 min-w-0">
+                  <label class="block text-[10.5px] font-bold uppercase tracking-wider text-brand-600">Titik Tujuan Akhir</label>
+                  <input id="off-dropoff-label" type="text" placeholder="Ketuk peta atau cari lokasi tujuan..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Search Box for active point -->
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="off-search-input" type="text" placeholder="Cari alamat / gedung (untuk titik aktif)..." class="w-full bg-slate-50 border border-slate-200 rounded-full pl-10 pr-4 py-2 text-xs sm:text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
+            </div>
+            <button type="button" id="btn-off-search" class="px-4 py-2 rounded-full bg-navy-900 hover:bg-navy-950 text-white text-xs font-bold shrink-0 transition">Cari</button>
+          </div>
+          <div id="off-search-results" class="hidden bg-slate-50 border border-slate-200 rounded-2xl divide-y divide-slate-200 max-h-48 overflow-y-auto text-xs"></div>
+
+          <!-- Quick Verified Presets -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <span class="text-[10.5px] font-semibold text-slate-400 shrink-0 mr-1">Cepat:</span>
+            <button type="button" data-preset="aloha" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-brand-50 text-navy-900 text-[11px] font-semibold shrink-0 transition">Aloha PIK 2</button>
+            <button type="button" data-preset="cgk_t3" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-brand-50 text-navy-900 text-[11px] font-semibold shrink-0 transition">Bandara Soetta T3</button>
+            <button type="button" data-preset="cgk_main" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-brand-50 text-navy-900 text-[11px] font-semibold shrink-0 transition">Bandara Soetta CGK</button>
+          </div>
+        </div>
+
+        <!-- Satellite Map Card -->
+        <div class="bg-white rounded-[24px] shadow-card overflow-hidden relative">
+          <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-white">
+            <div class="flex items-center gap-2 text-xs">
+              <span id="off-active-badge" class="w-2.5 h-2.5 rounded-full bg-navy-900"></span>
+              <span id="off-map-hint" class="font-semibold text-navy-900">Ketuk peta untuk set Titik Mulai</span>
+            </div>
+            <div class="flex bg-slate-100 p-0.5 rounded-full text-[11px] font-bold">
+              <button type="button" id="btn-layer-sat" class="px-3 py-1 rounded-full bg-navy-900 text-white transition">Satelit</button>
+              <button type="button" id="btn-layer-str" class="px-3 py-1 rounded-full text-slate-600 transition">Peta</button>
+            </div>
+          </div>
+          <div id="offline-map" class="w-full h-[340px] sm:h-[400px] bg-slate-200"></div>
+          <div id="off-route-status" class="px-4 py-2 text-[11px] font-medium text-slate-500 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+            <span>Pilih ketiga titik untuk menghitung rute otomatis.</span>
+            <span id="off-route-mode" class="font-bold text-navy-900"></span>
+          </div>
+        </div>
+
+        <!-- Distance & Rate Calculator Card -->
+        <div class="bg-white rounded-[24px] shadow-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h2 class="text-sm sm:text-base font-bold text-navy-900">2. Rute, Tarif / KM & Estimasi Tol</h2>
+            <div class="inline-flex bg-slate-100 p-1 rounded-full text-[11px] font-bold self-start">
+              <button type="button" data-distmode="total" class="px-3 py-1.5 rounded-full bg-navy-900 text-white transition">Jemput + Antar</button>
+              <button type="button" data-distmode="dropoff" class="px-3 py-1.5 rounded-full text-slate-600 transition">Antar Saja</button>
+            </div>
+          </div>
+
+          <!-- Distance Legs Summary -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="bg-slate-50 rounded-2xl p-3 text-center">
+              <p class="text-[10px] font-semibold text-slate-500">Mulai → Jemput</p>
+              <p id="off-leg1-km" class="text-sm sm:text-base font-extrabold text-navy-900 mt-0.5">0,0 km</p>
+              <p id="off-leg1-min" class="text-[10px] text-slate-400">– mnt</p>
+            </div>
+            <div class="bg-slate-50 rounded-2xl p-3 text-center">
+              <p class="text-[10px] font-semibold text-slate-500">Jemput → Tujuan</p>
+              <p id="off-leg2-km" class="text-sm sm:text-base font-extrabold text-emerald-600 mt-0.5">0,0 km</p>
+              <p id="off-leg2-min" class="text-[10px] text-slate-400">– mnt</p>
+            </div>
+            <div class="bg-brand-50 border border-brand-100 rounded-2xl p-3 text-center">
+              <p class="text-[10px] font-semibold text-brand-600">Jarak Dihitung</p>
+              <p id="off-bill-km" class="text-sm sm:text-base font-extrabold text-brand-600 mt-0.5">0,0 km</p>
+              <p id="off-bill-min" class="text-[10px] text-brand-500/80">– mnt</p>
+            </div>
+          </div>
+
+          <!-- Rate per KM & Extra Inputs -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tarif per KM (Rp)</label>
+              <input id="off-rate-km" type="number" min="0" step="500" value="7500" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-navy-900 outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tol Tambahan Manual (Rp)</label>
+              <input id="off-toll-manual" type="number" min="0" step="500" value="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-navy-900 outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Parkir / Biaya Lain (Rp)</label>
+              <input id="off-extra-fee" type="number" min="0" step="1000" value="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-navy-900 outline-none focus:border-brand-500" />
+            </div>
+          </div>
+
+          <!-- Toll Ruas Checkboxes (Verified 2026 Golongan I Rates) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-navy-900">Pilih Ruas Tol yang Dilewati (Gol. I · 2026)</label>
+              <button type="button" id="btn-clear-tolls" class="text-[11px] font-semibold text-brand-500 hover:text-brand-600">Kosongkan</button>
+            </div>
+            <div id="off-toll-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Final Total Quote Card (BookCabin Orange Banner Style) -->
+        <div class="orange-banner rounded-[24px] shadow-card p-5 sm:p-6 text-white space-y-4">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold text-white/85 uppercase tracking-wide">Total Estimasi Tarif Offline</p>
+              <p id="off-total-price" class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Rp 0</p>
+            </div>
+            <span class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+              <i data-lucide="receipt" class="w-6 h-6"></i>
+            </span>
+          </div>
+
+          <div class="bg-navy-950/25 rounded-2xl p-3.5 grid grid-cols-3 gap-2 text-xs">
+            <div>
+              <p class="text-white/75 text-[10.5px]">Biaya Jarak</p>
+              <p id="off-fare-dist" class="font-bold mt-0.5">Rp 0</p>
+            </div>
+            <div>
+              <p class="text-white/75 text-[10.5px]">Estimasi Tol</p>
+              <p id="off-fare-toll" class="font-bold mt-0.5">Rp 0</p>
+            </div>
+            <div>
+              <p class="text-white/75 text-[10.5px]">Parkir / Lain</p>
+              <p id="off-fare-extra" class="font-bold mt-0.5">Rp 0</p>
+            </div>
+          </div>
+
+          <!-- Customer Name Optional -->
+          <input id="off-cust-name" type="text" placeholder="Nama pelanggan / catatan tambahan (opsional)" class="w-full bg-white/15 placeholder:text-white/70 text-white border border-white/25 rounded-full px-4 py-2.5 text-xs sm:text-sm outline-none focus:bg-white/25" />
+
+          <!-- Actions -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            <button type="button" id="btn-off-save" class="bg-navy-900 hover:bg-navy-950 text-white text-xs font-bold py-3 px-4 rounded-full inline-flex items-center justify-center gap-1.5 shadow-md transition">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Simpan ke Aktivitas
+            </button>
+            <button type="button" id="btn-off-gmaps" class="bg-white hover:bg-slate-50 text-navy-900 text-xs font-bold py-3 px-4 rounded-full inline-flex items-center justify-center gap-1.5 shadow-sm transition">
+              <i data-lucide="external-link" class="w-4 h-4 text-brand-500"></i> Buka Google Maps
+            </button>
+            <button type="button" id="btn-off-copy" class="bg-white/20 hover:bg-white/30 text-white border border-white/30 text-xs font-bold py-3 px-4 rounded-full inline-flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i> Salin Quote WA
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- VIEW 3: KEUANGAN (Pengeluaran Harian & Servis) -->
+    <div id="view-keuangan" class="hidden fade-in">
+      <header class="navy-header pt-5 pb-12 px-4 sm:px-6 text-white">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold">Biaya & Perawatan</h1>
+            <p class="text-xs text-white/75 mt-0.5">Pengeluaran harian dan riwayat servis kendaraan</p>
+          </div>
+          <button type="button" id="btn-add-keuangan" class="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/25 px-3.5 py-2 rounded-full text-xs font-semibold transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tambah</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="max-w-5xl mx-auto -mt-6 bg-[#F4F6FA] rounded-t-[28px] px-4 sm:px-6 pt-5 pb-6 space-y-4">
+        <!-- Segmented Sub-Tab -->
+        <div class="bg-white rounded-full p-1 shadow-card grid grid-cols-2 max-w-md mx-auto">
+          <button type="button" data-subtab-btn="pengeluaran" class="py-2.5 rounded-full text-xs sm:text-sm font-bold transition bg-navy-900 text-white">Pengeluaran Harian</button>
+          <button type="button" data-subtab-btn="servis" class="py-2.5 rounded-full text-xs sm:text-sm font-bold transition text-slate-600 hover:text-navy-900">Servis & Perawatan</button>
+        </div>
+
+        <!-- Pengeluaran Panel -->
+        <div id="panel-pengeluaran" class="space-y-4">
+          <div class="bg-white rounded-[22px] shadow-card p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="expense-search" type="text" placeholder="Cari SPBU, keterangan, kategori..." class="w-full bg-slate-50 border border-slate-200 rounded-full pl-10 pr-4 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
+              </div>
+              <select id="expense-month-filter" class="bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm font-medium text-navy-900 outline-none focus:border-brand-500">
+                <option value="all">Semua Bulan</option>
+                <option value="2026-12">Desember 2026</option>
+                <option value="2026-11">November 2026</option>
+              </select>
+            </div>
+            <div id="expense-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+          </div>
+          <div id="expenses-summary-bar" class="bg-white rounded-2xl shadow-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"></div>
+          <div id="expenses-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Servis Panel (CabinClub-style cards!) -->
+        <div id="panel-servis" class="hidden space-y-4">
+          <div id="service-hero-card"></div>
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-base font-bold text-navy-900">Riwayat Servis</h3>
+            <button type="button" data-quick="add-service" class="text-xs font-semibold text-brand-500 hover:text-brand-600 flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Catat Servis
+            </button>
+          </div>
+          <div id="services-list" class="space-y-3"></div>
+        </div>
+      </main>
+    </div>
+
+    <!-- VIEW 4: PROFIL & CLUB (BookCabin "CabinClub" style!) -->
+    <div id="view-profil" class="hidden fade-in">
+      <div class="club-bg pt-5 pb-8 px-4 sm:px-6 min-h-[calc(100vh-5rem)]">
+        <div class="max-w-3xl mx-auto space-y-4">
+          <div class="flex items-center justify-between text-white px-1">
+            <h1 class="text-xl sm:text-2xl font-bold">DriveClub</h1>
+            <button type="button" id="btn-edit-profile" class="text-xs font-semibold bg-white/15 hover:bg-white/25 border border-white/25 px-3.5 py-1.5 rounded-full transition">Ubah Profil</button>
+          </div>
+
+          <!-- Membership Card -->
+          <div id="profile-club-card" class="bg-white rounded-[26px] shadow-card overflow-hidden relative">
+            <div class="absolute top-0 right-0 w-48 h-44 bg-gradient-to-bl from-sky-300 via-sky-100 to-white rounded-bl-full opacity-90 pointer-events-none"></div>
+            <div class="absolute top-4 right-8 w-28 h-28 rounded-full border-[10px] border-white/70 pointer-events-none"></div>
+            <div class="relative z-10 p-6 sm:p-7">
+              <div class="flex items-center gap-3 mb-7">
+                <img src="assets/img/logo-192.png" alt="Logo Go Exspress Sangkura" class="w-14 h-14 rounded-full bg-white p-0.5 shadow-md object-cover ring-2 ring-brand-100" />
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-widest text-brand-500">Armada Resmi</p>
+                  <p class="text-sm font-extrabold text-navy-900">Go Exspress Sangkura</p>
+                </div>
+              </div>
+              <p class="text-xs text-slate-400 font-medium">Nama Driver</p>
+              <h2 id="profile-name" class="text-xl sm:text-2xl font-extrabold text-navy-900 mt-0.5">Mitra Driver</h2>
+              <div class="mt-5 pt-4 border-t border-slate-100 flex items-end justify-between">
+                <div>
+                  <p class="text-[11px] text-slate-400 font-medium">Kendaraan</p>
+                  <p id="profile-vehicle" class="text-sm sm:text-base font-bold text-navy-900 mt-0.5">Mobil Operasional</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-[11px] text-slate-400 font-medium">Tier Performa</p>
+                  <p id="profile-tier" class="text-base sm:text-lg font-extrabold text-navy-900 mt-0.5">Silver</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cumulative Earnings Card (matching Cabin Points row) -->
+          <div class="bg-white rounded-[24px] shadow-card p-5 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-brand-500 shrink-0 shadow-sm">
+                <i data-lucide="trending-up" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 font-medium">Total Bersih Kumulatif</p>
+                <p id="profile-total-net" class="text-lg sm:text-xl font-extrabold text-navy-900">Rp 0</p>
+              </div>
+            </div>
+            <button type="button" data-quick="export-csv" class="bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full shadow-sm transition shrink-0">
+              Ekspor CSV
+            </button>
+          </div>
+
+          <!-- Lifetime Stats Grid -->
+          <div id="profile-stats" class="grid grid-cols-3 gap-3"></div>
+
+          <!-- Warm Peach Backup Card (matching "Dapatkan Cabin Points!") -->
+          <div class="peach-card rounded-[24px] shadow-card p-5 sm:p-6 border border-white/80">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div class="space-y-1.5">
+                <h3 class="text-base sm:text-lg font-extrabold text-brand-600">Backup & Sinkronisasi Data</h3>
+                <p class="text-xs sm:text-sm text-navy-900/75 max-w-md">Simpan salinan cadangan JSON secara berkala agar semua catatan order, biaya, dan servis tetap aman.</p>
+                <div class="flex flex-wrap gap-2 pt-2">
+                  <button type="button" id="btn-backup-json" class="bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold px-4 py-2.5 rounded-full transition">Unduh Backup JSON</button>
+                  <label class="bg-white hover:bg-slate-50 text-navy-900 text-xs font-bold px-4 py-2.5 rounded-full border border-slate-200 cursor-pointer transition">
+                    Impor JSON
+                    <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+                  </label>
+                  <button type="button" id="btn-reset-excel" class="bg-white/80 hover:bg-red-50 text-red-600 text-xs font-bold px-4 py-2.5 rounded-full border border-red-200 transition">Reset ke Data Excel</button>
+                </div>
+              </div>
+              <div class="hidden sm:flex w-16 h-16 rounded-2xl bg-white/70 items-center justify-center text-brand-500 shrink-0 shadow-sm">
+                <i data-lucide="database-backup" class="w-8 h-8"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Green Checkmark Guide Card (matching "Manfaat Tier Silver" from Petunjuk sheet) -->
+          <div class="bg-white rounded-[24px] shadow-card p-5 sm:p-6">
+            <h3 class="text-base font-bold text-navy-900 mb-4">Panduan Pencatatan (dari Excel)</h3>
+            <ul class="space-y-3 text-xs sm:text-sm text-slate-600">
+              <li class="flex items-start gap-3">
+                <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </span>
+                <span>Penerimaan bersih order dihitung otomatis: <strong>tarif bruto − potongan aplikasi</strong> (+ tip). Jika sudah bersih, isi potongan 0.</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </span>
+                <span>Biaya servis, ganti oli, ban, atau aki dicatat di menu <strong>Servis & Perawatan</strong> — jangan dicatat ulang di Pengeluaran Harian agar tidak terhitung ganda.</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </span>
+                <span>Cocokkan penerimaan tunai dan saldo aplikasi secara rutin. Untuk order tunai, jangan memasukkan uang tip dua kali.</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </span>
+                <span>Semua perubahan tersimpan otomatis di browser perangkat ini dan dapat diekspor kembali ke format CSV/Excel kapan saja.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIGNATURE FLOATING BOTTOM NAVIGATION BAR (BookCabin style with raised orange center button) -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-100 shadow-nav">
+      <div class="max-w-lg mx-auto grid grid-cols-5 items-end px-2 pt-2 pb-2.5 relative">
+        <button type="button" data-nav="beranda" class="nav-btn flex flex-col items-center gap-0.5 text-navy-900 font-bold transition">
+          <i data-lucide="home" class="w-5 h-5"></i>
+          <span class="text-[10.5px]">Beranda</span>
+        </button>
+        <button type="button" data-nav="aktivitas" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 font-medium transition">
+          <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+          <span class="text-[10.5px]">Aktivitas</span>
+        </button>
+
+        <!-- Raised Orange Center CTA Button -->
+        <div class="flex flex-col items-center -mt-9">
+          <button type="button" id="fab-add" aria-label="Catat Transaksi" class="orange-fab w-16 h-16 rounded-full text-white flex items-center justify-center shadow-float ring-4 ring-white hover:scale-105 active:scale-95 transition">
+            <i data-lucide="plus" class="w-8 h-8 stroke-[2.5]"></i>
+          </button>
+          <span class="text-[10.5px] font-bold text-brand-500 mt-1">Catat</span>
+        </div>
+
+        <button type="button" data-nav="keuangan" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 font-medium transition">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+          <span class="text-[10.5px]">Biaya</span>
+        </button>
+        <button type="button" data-nav="profil" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 font-medium transition">
+          <span id="nav-avatar" class="w-6 h-6 rounded-full bg-slate-100 text-navy-900 text-[10px] font-bold flex items-center justify-center border border-slate-200">MD</span>
+          <span class="text-[10.5px]">Profil</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- MODAL: ADD / EDIT TRANSACTION -->
+    <div id="modal-entry" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-navy-950/55 backdrop-blur-xs p-0 sm:p-4">
+      <div class="slide-up bg-white w-full sm:max-w-lg rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white/95 backdrop-blur-sm z-10 px-5 pt-4 pb-3 border-b border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h3 id="modal-title" class="text-lg font-bold text-navy-900">Catat Transaksi</h3>
+            <button type="button" id="btn-close-modal" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div id="modal-type-tabs" class="grid grid-cols-3 bg-slate-100 p-1 rounded-full gap-1">
+            <button type="button" data-mtype="order" class="py-2 rounded-full text-xs font-bold bg-navy-900 text-white transition">Order</button>
+            <button type="button" data-mtype="expense" class="py-2 rounded-full text-xs font-bold text-slate-600 transition">Pengeluaran</button>
+            <button type="button" data-mtype="service" class="py-2 rounded-full text-xs font-bold text-slate-600 transition">Servis</button>
+          </div>
+        </div>
+
+        <form id="entry-form" class="p-5 space-y-4">
+          <input type="hidden" id="entry-id" />
+          <input type="hidden" id="entry-type" value="order" />
+
+          <!-- Order Fields -->
+          <div id="fields-order" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label>
+                <input id="o-tanggal" type="date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Platform</label>
+                <select id="o-platform" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500">
+                  <option>GoCar</option>
+                  <option>Grab</option>
+                  <option>Offline</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Layanan</label>
+                <select id="o-layanan" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500">
+                  <option>GoCar Standar</option>
+                  <option>GoCar XL</option>
+                  <option>GoCar Prioritas</option>
+                  <option>Grab Standar</option>
+                  <option>Grab Car Plus</option>
+                  <option>Offline</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Metode Pembayaran</label>
+                <select id="o-metode" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500">
+                  <option>Tunai</option>
+                  <option>Saldo aplikasi</option>
+                  <option>Transfer/QRIS</option>
+                  <option>Lainnya</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">KM</label>
+                <input id="o-km" type="number" step="0.01" min="0" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tarif Bruto (Rp)</label>
+                <input id="o-bruto" type="number" min="0" step="100" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Potongan (Rp)</label>
+                <input id="o-potongan" type="number" min="0" step="100" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tip (Rp)</label>
+                <input id="o-tip" type="number" min="0" step="500" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan / Lokasi</label>
+                <input id="o-catatan" type="text" placeholder="Contoh: NICE PIK 2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+            </div>
+            <!-- Live Calc Box -->
+            <div class="bg-brand-50 border border-brand-100 rounded-2xl p-3.5 flex items-center justify-between">
+              <div>
+                <p class="text-[11px] font-semibold text-brand-600 uppercase tracking-wide">Total Diterima (+ Tip)</p>
+                <p id="o-preview-total" class="text-lg font-extrabold text-navy-900">Rp 0</p>
+              </div>
+              <div class="text-right text-xs text-slate-600">
+                <p id="o-preview-net">Bersih: Rp 0</p>
+                <p id="o-preview-km">Rp 0 / KM</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Expense Fields -->
+          <div id="fields-expense" class="hidden space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label>
+                <input id="e-tanggal" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
+                <select id="e-kategori" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500">
+                  <option>BBM</option>
+                  <option>Tol</option>
+                  <option>Parkir</option>
+                  <option>Makan/Minum saat bekerja</option>
+                  <option>Cuci kendaraan</option>
+                  <option>Pulsa/Internet</option>
+                  <option>Aksesori/Perlengkapan</option>
+                  <option>Lainnya</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah (Rp)</label>
+                <input id="e-jumlah" type="number" min="0" step="100" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Metode</label>
+                <select id="e-metode" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500">
+                  <option>Tunai</option>
+                  <option>Transfer/QRIS</option>
+                  <option>Saldo aplikasi</option>
+                  <option>Lainnya</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan (opsional)</label>
+                <input id="e-keterangan" type="text" placeholder="Contoh: SPBU Salembaran" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Odometer KM (opsional)</label>
+                <input id="e-odometer" type="number" min="0" placeholder="Contoh: 42100" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan (opsional)</label>
+              <input id="e-catatan" type="text" placeholder="Tambahan catatan" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+            </div>
+          </div>
+
+          <!-- Service Fields -->
+          <div id="fields-service" class="hidden space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label>
+                <input id="s-tanggal" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Perawatan</label>
+                <select id="s-jenis" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500">
+                  <option>Servis berkala</option>
+                  <option>Ganti oli</option>
+                  <option>Ban</option>
+                  <option>Aki</option>
+                  <option>Rem</option>
+                  <option>AC</option>
+                  <option>Perbaikan mesin</option>
+                  <option>Body/kaca</option>
+                  <option>Kelistrikan</option>
+                  <option>Lainnya</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Detail Pekerjaan / Suku Cadang</label>
+              <input id="s-detail" type="text" placeholder="Contoh: Shell Helix HX 7 5W-40" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Bengkel</label>
+                <input id="s-bengkel" type="text" placeholder="Contoh: Karawaci" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Biaya (Rp)</label>
+                <input id="s-biaya" type="number" min="0" step="100" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Odometer Saat Ini (KM)</label>
+                <input id="s-odometer" type="number" min="0" placeholder="42000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Servis Berikutnya (KM/tgl)</label>
+                <input id="s-next" type="text" placeholder="47000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan / Garansi</label>
+              <input id="s-catatan" type="text" placeholder="Opsional" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
+            </div>
+          </div>
+
+          <div class="flex gap-2.5 pt-2">
+            <button type="button" id="btn-cancel-modal" class="flex-1 py-3 rounded-full border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition">Batal</button>
+            <button type="submit" class="flex-[2] py-3 rounded-full orange-fab text-white font-bold text-sm shadow-float hover:opacity-95 transition">Simpan Transaksi</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: EDIT PROFILE -->
+    <div id="modal-profile" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-navy-950/55 backdrop-blur-xs p-4">
+      <div class="slide-up bg-white w-full max-w-sm rounded-[24px] shadow-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-navy-900">Ubah Profil Driver</h3>
+          <button type="button" id="btn-close-profile" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Driver</label>
+            <input id="pf-name" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kendaraan / Plat</label>
+            <input id="pf-vehicle" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-brand-500" />
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="btn-cancel-profile" class="flex-1 py-2.5 rounded-full border border-slate-200 text-slate-600 font-semibold text-sm">Batal</button>
+          <button type="button" id="btn-save-profile" class="flex-1 py-2.5 rounded-full bg-brand-500 text-white font-bold text-sm">Simpan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: CONFIRM DIALOG (safe alternative to confirm()) -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-navy-950/60 backdrop-blur-xs p-4">
+      <div class="slide-up bg-white w-full max-w-xs rounded-[24px] shadow-2xl p-5 text-center space-y-4">
+        <div class="w-12 h-12 rounded-full bg-red-50 text-red-500 flex items-center justify-center mx-auto">
+          <i data-lucide="alert-circle" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h4 id="confirm-title" class="text-base font-bold text-navy-900">Hapus Data?</h4>
+          <p id="confirm-desc" class="text-xs text-slate-500 mt-1">Tindakan ini tidak dapat dibatalkan.</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="confirm-cancel" class="flex-1 py-2.5 rounded-full border border-slate-200 text-slate-600 font-semibold text-xs">Batal</button>
+          <button type="button" id="confirm-ok" class="flex-1 py-2.5 rounded-full bg-red-500 hover:bg-red-600 text-white font-bold text-xs">Ya, Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[70] bg-navy-900 text-white text-xs sm:text-sm font-semibold px-5 py-3 rounded-full shadow-xl flex items-center gap-2">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-msg">Tersimpan</span>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/offline-map.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
