@@ -19,6 +19,8 @@ Aplikasi web modern untuk mencatat dan memantau pendapatan driver **GoCar, Grab,
 
 ```text
 drivekas-app/
+├── manifest.webmanifest        # Konfigurasi PWA agar bisa diinstal di HP/PC
+├── sw.js                       # Service Worker PWA (cache & dukungan instalasi)
 ├── index.html                  # Struktur utama HTML & tampilan
 ├── css/
 │   └── styles.css              # Styling kustom, gradasi, kartu & animasi
@@ -54,6 +56,7 @@ drivekas-app/
 3. Di repository GitHub, buka **Settings → Pages**.
 4. Pada bagian **Source**, pilih **Deploy from a branch** → pilih branch `main` dan folder `/ (root)`, lalu klik **Save**.
 5. Tunggu 1–2 menit, aplikasi Anda langsung aktif online dan bisa dibuka dari HP maupun laptop!
+6. Buka tautan GitHub Pages di Chrome Android/Desktop, lalu ketuk **⋮ → Instal aplikasi** (sudah dilengkapi `manifest.webmanifest`, `sw.js`, dan ikon maskable agar dapat diinstal penuh seperti aplikasi native).
 
 ## Catatan
 
