@@ -355,7 +355,7 @@
         <div class="bg-white rounded-2xl shadow-card p-3.5 flex items-start gap-2.5 border border-sky-100">
           <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5"></i>
           <p class="text-[11.5px] text-slate-600 leading-relaxed">
-            Peta satelit memakai citra <strong>ArcGIS World Imagery</strong> & rute jalan otomatis <strong>OSRM</strong> (tanpa API key berbayar). Estimasi tol memakai referensi tarif <strong>Golongan I (2026)</strong>; ketuk <strong>Buka di Google Maps</strong> untuk navigasi & cek lalu lintas/tol real-time.
+            Pencarian menggabungkan <strong>Photon + OpenStreetMap</strong> & mendukung <strong>tempel link/koordinat Google Maps</strong>. Peta satelit memakai <strong>ArcGIS World Imagery</strong> & rute jalan <strong>OSRM</strong>. Estimasi tol memakai referensi tarif <strong>Golongan I (2026)</strong>; ketuk <strong>Buka di Google Maps</strong> untuk navigasi & cek lalu lintas/tol real-time.
           </p>
         </div>
 
@@ -409,7 +409,7 @@
           <div class="flex gap-2">
             <div class="relative flex-1">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input id="off-search-input" type="text" placeholder="Cari alamat / gedung (untuk titik aktif)..." class="w-full bg-slate-50 border border-slate-200 rounded-full pl-10 pr-4 py-2 text-xs sm:text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
+              <input id="off-search-input" type="text" placeholder="Cari nama tempat, alamat, atau tempel link/koordinat Google Maps..." class="w-full bg-slate-50 border border-slate-200 rounded-full pl-10 pr-4 py-2 text-xs sm:text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
             </div>
             <button type="button" id="btn-off-search" class="px-4 py-2 rounded-full bg-navy-900 hover:bg-navy-950 text-white text-xs font-bold shrink-0 transition">Cari</button>
           </div>
@@ -529,15 +529,18 @@
           <input id="off-cust-name" type="text" placeholder="Nama pelanggan / catatan tambahan (opsional)" class="w-full bg-white/15 placeholder:text-white/70 text-white border border-white/25 rounded-full px-4 py-2.5 text-xs sm:text-sm outline-none focus:bg-white/25" />
 
           <!-- Actions -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-            <button type="button" id="btn-off-save" class="bg-navy-900 hover:bg-navy-950 text-white text-xs font-bold py-3 px-4 rounded-full inline-flex items-center justify-center gap-1.5 shadow-md transition">
-              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Simpan ke Aktivitas
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+            <button type="button" id="btn-off-save" class="bg-navy-900 hover:bg-navy-950 text-white text-xs font-bold py-3 px-3 rounded-full inline-flex items-center justify-center gap-1.5 shadow-md transition">
+              <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i> <span>Simpan Aktivitas</span>
             </button>
-            <button type="button" id="btn-off-gmaps" class="bg-white hover:bg-slate-50 text-navy-900 text-xs font-bold py-3 px-4 rounded-full inline-flex items-center justify-center gap-1.5 shadow-sm transition">
-              <i data-lucide="external-link" class="w-4 h-4 text-brand-500"></i> Buka Google Maps
+            <button type="button" id="btn-off-jpg" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-3 px-3 rounded-full inline-flex items-center justify-center gap-1.5 shadow-md transition">
+              <i data-lucide="image-down" class="w-4 h-4 shrink-0"></i> <span>Simpan JPG</span>
             </button>
-            <button type="button" id="btn-off-copy" class="bg-white/20 hover:bg-white/30 text-white border border-white/30 text-xs font-bold py-3 px-4 rounded-full inline-flex items-center justify-center gap-1.5 transition">
-              <i data-lucide="copy" class="w-4 h-4"></i> Salin Quote WA
+            <button type="button" id="btn-off-gmaps" class="bg-white hover:bg-slate-50 text-navy-900 text-xs font-bold py-3 px-3 rounded-full inline-flex items-center justify-center gap-1.5 shadow-sm transition">
+              <i data-lucide="external-link" class="w-4 h-4 text-brand-500 shrink-0"></i> <span>Google Maps</span>
+            </button>
+            <button type="button" id="btn-off-copy" class="bg-white/20 hover:bg-white/30 text-white border border-white/30 text-xs font-bold py-3 px-3 rounded-full inline-flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-4 h-4 shrink-0"></i> <span>Salin WA</span>
             </button>
           </div>
         </div>
