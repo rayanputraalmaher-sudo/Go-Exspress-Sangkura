@@ -141,37 +141,126 @@ const offState = {
       } catch (e) {}
     }
 
+    function parseCoordsOrGoogleMapsLink(raw) {
+      const s = raw.trim();
+      // Pattern 1: raw "lat, lng" (e.g. -6.071832, 106.679008)
+      const direct = s.match(/^(-?\d{1,2}\.\d{3,})\s*[,\s]+\s*(-?\d{1,3}\.\d{3,})$/);
+      if (direct) return { lat: parseFloat(direct[1]), lng: parseFloat(direct[2]) };
+      // Pattern 2: Google Maps URL with @lat,lng
+      const atMatch = s.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
+      if (atMatch) return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+      // Pattern 3: Google Maps URL with ?q=lat,lng or ll=lat,lng or query=lat,lng
+      const qMatch = s.match(/[?&](?:q|ll|query|destination)=(-?\d{1,2}\.\d+)(?:%2C|,)\s*(-?\d{1,3}\.\d+)/i);
+      if (qMatch) return { lat: parseFloat(qMatch[1]), lng: parseFloat(qMatch[2]) };
+      // Pattern 4: Google Maps URL !3d<lat>!4d<lng>
+      const dMatch = s.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+      if (dMatch) return { lat: parseFloat(dMatch[1]), lng: parseFloat(dMatch[2]) };
+      return null;
+    }
+
     async function searchOfflinePlace() {
       const q = document.getElementById('off-search-input').value.trim();
       const box = document.getElementById('off-search-results');
       if (!q) { box.classList.add('hidden'); return; }
-      box.classList.remove('hidden');
-      box.innerHTML = `<div class="p-3 text-slate-500">Mencari "${escapeHtml(q)}"...</div>`;
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=id&limit=5&q=${encodeURIComponent(q)}`);
-        const items = await res.json();
-        if (!Array.isArray(items) || items.length === 0) {
-          box.innerHTML = `<div class="p-3 text-slate-500">Lokasi tidak ditemukan. Coba ketuk langsung di peta satelit.</div>`;
-          return;
-        }
-        box.innerHTML = items.map((it, idx) => `
-          <button type="button" data-res-idx="${idx}" class="w-full text-left px-3.5 py-2.5 hover:bg-brand-50 transition">
-            <p class="font-semibold text-navy-900 line-clamp-1">${escapeHtml(it.display_name.split(',').slice(0, 2).join(', '))}</p>
-            <p class="text-[10.5px] text-slate-500 line-clamp-1">${escapeHtml(it.display_name)}</p>
-          </button>`).join('');
-        box.querySelectorAll('button[data-res-idx]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const it = items[Number(btn.dataset.resIdx)];
-            const lat = parseFloat(it.lat), lng = parseFloat(it.lon);
-            const label = it.display_name.split(',').slice(0, 3).join(', ');
-            setOfflinePoint(offState.activePoint, lat, lng, label, true);
-            if (offlineMap) offlineMap.setView([lat, lng], 15);
-            box.classList.add('hidden');
-          });
-        });
-      } catch (e) {
-        box.innerHTML = `<div class="p-3 text-amber-700">Pencarian alamat tidak dapat dijangkau. Ketuk peta atau pakai tombol Cepat.</div>`;
+
+      // Instant support for pasted coordinates or Google Maps links
+      const parsed = parseCoordsOrGoogleMapsLink(q);
+      if (parsed && parsed.lat >= -12 && parsed.lat <= 7 && parsed.lng >= 94 && parsed.lng <= 142) {
+        setOfflinePoint(offState.activePoint, parsed.lat, parsed.lng, `${parsed.lat.toFixed(5)}, ${parsed.lng.toFixed(5)}`, true);
+        if (offlineMap) offlineMap.setView([parsed.lat, parsed.lng], 17);
+        reverseGeocodeLabel(offState.activePoint, parsed.lat, parsed.lng);
+        box.classList.add('hidden');
+        showToast('Titik dipasang dari koordinat / link Google Maps!');
+        return;
       }
+
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="p-3 text-slate-500">Mencari "${escapeHtml(q)}" di Photon & OpenStreetMap...</div>`;
+
+      // Parallel multi-source search with Jabodetabek/Banten bias for faster & more complete local hits
+      const refLat = (offState.points.start && offState.points.start.lat) || -6.12;
+      const refLng = (offState.points.start && offState.points.start.lng) || 106.68;
+      const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${refLat}&lon=${refLng}&limit=8`;
+      const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=id&addressdetails=1&limit=8&viewbox=106.25,-5.85,107.25,-6.85&q=${encodeURIComponent(q)}`;
+
+      const [photonRes, nomRes] = await Promise.allSettled([
+        fetch(photonUrl).then(r => r.ok ? r.json() : null),
+        fetch(nomUrl).then(r => r.ok ? r.json() : null)
+      ]);
+
+      const merged = [];
+      const seen = new Set();
+      function pushItem(title, subtitle, lat, lng, source) {
+        const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        merged.push({ title, subtitle, lat, lng, source });
+      }
+
+      if (photonRes.status === 'fulfilled' && photonRes.value && Array.isArray(photonRes.value.features)) {
+        photonRes.value.features.forEach(f => {
+          const p = f.properties || {};
+          const [lng, lat] = (f.geometry && f.geometry.coordinates) || [null, null];
+          if (lat === null || lng === null) return;
+          if (p.countrycode && p.countrycode.toUpperCase() !== 'ID') return;
+          const title = p.name || p.street || p.city || q;
+          const sub = [p.street, p.district, p.city, p.state].filter(Boolean).join(', ');
+          pushItem(title, sub || title, lat, lng, 'Photon');
+        });
+      }
+
+      if (nomRes.status === 'fulfilled' && Array.isArray(nomRes.value)) {
+        nomRes.value.forEach(it => {
+          const parts = (it.display_name || '').split(',');
+          const title = parts.slice(0, 2).join(', ').trim();
+          pushItem(title, it.display_name, parseFloat(it.lat), parseFloat(it.lon), 'OSM');
+        });
+      }
+
+      // Secondary fallback: try nationwide Nominatim without viewbox if local search was empty
+      if (merged.length === 0) {
+        try {
+          const fbRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=id&limit=8&q=${encodeURIComponent(q)}`);
+          if (fbRes.ok) {
+            const fbItems = await fbRes.json();
+            if (Array.isArray(fbItems)) {
+              fbItems.forEach(it => {
+                const parts = (it.display_name || '').split(',');
+                pushItem(parts.slice(0, 2).join(', ').trim(), it.display_name, parseFloat(it.lat), parseFloat(it.lon), 'OSM');
+              });
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (merged.length === 0) {
+        const gmSearch = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+        box.innerHTML = `
+          <div class="p-3.5 space-y-2 text-slate-600">
+            <p class="font-semibold text-navy-900">Tempat "${escapeHtml(q)}" belum terdaftar di peta gratis (OSM/Photon).</p>
+            <p class="text-[11px]">Cari di Google Maps, lalu salin link/koordinatnya dan tempel kembali di kotak pencarian ini — atau ketuk titiknya langsung di peta satelit.</p>
+            <a href="${gmSearch}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-brand-500 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-full">Cari di Google Maps ↗</a>
+          </div>`;
+        return;
+      }
+
+      box.innerHTML = merged.slice(0, 10).map((it, idx) => `
+        <button type="button" data-res-idx="${idx}" class="w-full text-left px-3.5 py-2.5 hover:bg-brand-50 transition flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-semibold text-navy-900 line-clamp-1">${escapeHtml(it.title)}</p>
+            <p class="text-[10.5px] text-slate-500 line-clamp-1">${escapeHtml(it.subtitle)}</p>
+          </div>
+          <span class="shrink-0 text-[9.5px] font-bold px-2 py-0.5 rounded-full ${it.source === 'Photon' ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700'}">${it.source}</span>
+        </button>`).join('');
+
+      box.querySelectorAll('button[data-res-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = merged[Number(btn.dataset.resIdx)];
+          setOfflinePoint(offState.activePoint, it.lat, it.lng, it.title, true);
+          if (offlineMap) offlineMap.setView([it.lat, it.lng], 16);
+          box.classList.add('hidden');
+        });
+      });
     }
 
     function clearRouteLayers() {
@@ -393,6 +482,8 @@ const offState = {
         window.open(url, '_blank', 'noopener');
       });
 
+      document.getElementById('btn-off-jpg').addEventListener('click', exportOfflineJPG);
+
       document.getElementById('btn-off-copy').addEventListener('click', () => {
         const p = getOfflinePricing();
         const cust = document.getElementById('off-cust-name').value.trim();
@@ -476,4 +567,281 @@ const offState = {
       }
       updateOfflinePricing();
       lucide.createIcons();
+    }
+
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth, maxLines = 2) {
+      const words = String(text || '-').split(/\s+/);
+      const lines = [];
+      let line = '';
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+          if (lines.length === maxLines - 1) break;
+        } else {
+          line = test;
+        }
+      }
+      const restIdx = lines.reduce((acc, l) => acc + l.split(/\s+/).length, 0);
+      const remaining = words.slice(restIdx).join(' ');
+      if (remaining) {
+        let last = remaining;
+        while (ctx.measureText(last).width > maxWidth && last.length > 4) {
+          last = last.slice(0, -2) + '…';
+        }
+        lines.push(last);
+      }
+      return lines.slice(0, maxLines);
+    }
+
+    function loadImageSafe(src) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function exportOfflineJPG() {
+      const p = getOfflinePricing();
+      if (p.billKm <= 0 && p.total <= 0) {
+        showToast('Lengkapi titik rute terlebih dahulu sebelum simpan JPG');
+        return;
+      }
+      showToast('Membuat gambar struk JPG...');
+
+      const W = 1080, H = 1350;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#F4F6FA';
+      ctx.fillRect(0, 0, W, H);
+
+      // Navy Header Gradient (BookCabin signature)
+      const hdrGrad = ctx.createLinearGradient(0, 0, 0, 340);
+      hdrGrad.addColorStop(0, '#0A2044');
+      hdrGrad.addColorStop(1, '#163B74');
+      ctx.fillStyle = hdrGrad;
+      ctx.fillRect(0, 0, W, 310);
+
+      // Subtle decorative arcs
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(W - 90, 40, 220, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(W - 90, 40, 320, 0, Math.PI * 2); ctx.stroke();
+
+      // Brand logo
+      const logoImg = await loadImageSafe('assets/img/logo-192.png');
+      ctx.save();
+      ctx.beginPath(); ctx.arc(118, 128, 62, 0, Math.PI * 2); ctx.closePath();
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      if (logoImg) {
+        ctx.clip();
+        ctx.drawImage(logoImg, 58, 68, 120, 120);
+      } else {
+        ctx.fillStyle = '#F06A14';
+        ctx.font = '800 44px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('G', 118, 144);
+      }
+      ctx.restore();
+
+      // Header text
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'left';
+      ctx.font = '800 44px Inter, sans-serif';
+      ctx.fillText('Go Exspress Sangkura', 206, 118);
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.font = '600 24px Inter, sans-serif';
+      ctx.fillText('ESTIMASI TARIF ANTAR OFFLINE', 206, 160);
+
+      // Date & Quote ID pill
+      const now = new Date();
+      const tglStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      const jamStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      const kode = 'GES-' + String(now.getTime()).slice(-5);
+      drawRoundRect(ctx, 64, 212, 952, 62, 31);
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText(`Tanggal: ${tglStr} · ${jamStr} WIB`, 96, 251);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#FFD3B0';
+      ctx.font = '700 22px Inter, sans-serif';
+      ctx.fillText(`No. ${kode}`, 984, 251);
+      ctx.textAlign = 'left';
+
+      // Main white card
+      drawRoundRect(ctx, 56, 338, W - 112, 900, 36);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+
+      let y = 398;
+      const cust = document.getElementById('off-cust-name').value.trim();
+      if (cust) {
+        drawRoundRect(ctx, 96, y - 34, W - 192, 64, 18);
+        ctx.fillStyle = '#FFF5EC';
+        ctx.fill();
+        ctx.fillStyle = '#D9580A';
+        ctx.font = '700 20px Inter, sans-serif';
+        ctx.fillText('PELANGGAN:', 124, y + 6);
+        ctx.fillStyle = '#0D254F';
+        ctx.font = '700 24px Inter, sans-serif';
+        ctx.fillText(cust.slice(0, 36), 278, y + 6);
+        y += 74;
+      }
+
+      // Section 1: Route points
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 20px Inter, sans-serif';
+      ctx.fillText('RINCIAN RUTE PERJALANAN', 96, y);
+      y += 38;
+
+      const pts = [
+        { badge: 'M', color: '#0D254F', title: 'Titik Mulai', val: offState.points.start ? offState.points.start.label : '-' },
+        { badge: 'J', color: '#059669', title: 'Titik Jemput', val: offState.points.pickup ? offState.points.pickup.label : '-' },
+        { badge: 'T', color: '#F06A14', title: 'Titik Tujuan', val: offState.points.dropoff ? offState.points.dropoff.label : '-' }
+      ];
+
+      pts.forEach((pt, idx) => {
+        if (idx < 2) {
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath(); ctx.moveTo(122, y + 26); ctx.lineTo(122, y + 102); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.beginPath(); ctx.arc(122, y + 18, 24, 0, Math.PI * 2);
+        ctx.fillStyle = pt.color; ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 22px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(pt.badge, 122, y + 26);
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '600 18px Inter, sans-serif';
+        ctx.fillText(pt.title, 168, y + 6);
+        ctx.fillStyle = '#0D254F';
+        ctx.font = '700 24px Inter, sans-serif';
+        const wrapped = wrapCanvasText(ctx, pt.val, 790, 2);
+        wrapped.forEach((ln, li) => ctx.fillText(ln, 168, y + 36 + li * 30));
+        y += wrapped.length > 1 ? 116 : 96;
+      });
+
+      // Divider
+      y += 8;
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(96, y); ctx.lineTo(W - 96, y); ctx.stroke();
+      y += 38;
+
+      // Distance summary boxes
+      const boxW = (W - 192 - 32) / 3;
+      const distBoxes = [
+        { lbl: 'Mulai → Jemput', val: fmtKm(offState.leg1Km), sub: offState.leg1Min ? `${Math.round(offState.leg1Min)} mnt` : '–' },
+        { lbl: 'Jemput → Tujuan', val: fmtKm(offState.leg2Km), sub: offState.leg2Min ? `${Math.round(offState.leg2Min)} mnt` : '–' },
+        { lbl: offState.distMode === 'total' ? 'Total Dihitung' : 'Antar Saja', val: fmtKm(p.billKm), sub: p.billMin ? `${Math.round(p.billMin)} mnt` : '–', hl: true }
+      ];
+      distBoxes.forEach((b, i) => {
+        const bx = 96 + i * (boxW + 16);
+        drawRoundRect(ctx, bx, y, boxW, 108, 20);
+        ctx.fillStyle = b.hl ? '#FFF5EC' : '#F8FAFC';
+        ctx.fill();
+        if (b.hl) { ctx.strokeStyle = '#FDBA74'; ctx.lineWidth = 2; ctx.stroke(); }
+        ctx.textAlign = 'center';
+        ctx.fillStyle = b.hl ? '#D9580A' : '#64748B';
+        ctx.font = '600 18px Inter, sans-serif';
+        ctx.fillText(b.lbl, bx + boxW / 2, y + 32);
+        ctx.fillStyle = b.hl ? '#F06A14' : '#0D254F';
+        ctx.font = '800 30px Inter, sans-serif';
+        ctx.fillText(b.val, bx + boxW / 2, y + 70);
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '600 17px Inter, sans-serif';
+        ctx.fillText(b.sub, bx + boxW / 2, y + 95);
+      });
+      ctx.textAlign = 'left';
+      y += 148;
+
+      // Fare breakdown
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 20px Inter, sans-serif';
+      ctx.fillText('RINCIAN BIAYA', 96, y);
+      y += 40;
+
+      const tollNames = TOLL_RATES_2026.filter(t => offState.selectedTolls.has(t.id)).map(t => t.name.replace(/\s*\(.*?\)/, ''));
+      const rows = [
+        { k: `Biaya Jarak (${fmtKm(p.billKm)} × ${fmtRp(p.rate)})`, v: fmtRp(p.fareDist) },
+        { k: `Estimasi Tol Gol. I${tollNames.length ? ' (' + tollNames.slice(0, 2).join(', ') + (tollNames.length > 2 ? ', +' + (tollNames.length - 2) : '') + ')' : ''}`, v: fmtRp(p.totalToll) }
+      ];
+      if (p.extraFee > 0) rows.push({ k: 'Parkir / Biaya Lainnya', v: fmtRp(p.extraFee) });
+
+      rows.forEach(r => {
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 23px Inter, sans-serif';
+        ctx.fillText(r.k.length > 44 ? r.k.slice(0, 43) + '…' : r.k, 96, y);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#0D254F';
+        ctx.font = '700 25px Inter, sans-serif';
+        ctx.fillText(r.v, W - 96, y);
+        ctx.textAlign = 'left';
+        y += 48;
+      });
+
+      // Total Orange Banner Card
+      const totalY = Math.max(y + 18, 1046);
+      const totGrad = ctx.createLinearGradient(96, totalY, W - 96, totalY + 136);
+      totGrad.addColorStop(0, '#F58A28');
+      totGrad.addColorStop(1, '#DC5309');
+      drawRoundRect(ctx, 96, totalY, W - 192, 136, 28);
+      ctx.fillStyle = totGrad;
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = '700 21px Inter, sans-serif';
+      ctx.fillText('TOTAL ESTIMASI TARIF OFFLINE', 132, totalY + 48);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 56px Inter, sans-serif';
+      ctx.fillText(fmtRp(p.total), 132, totalY + 106);
+
+      // Footer note
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#64748B';
+      ctx.font = '500 19px Inter, sans-serif';
+      ctx.fillText('Tarif merupakan estimasi rute & tol Gol. I. Biaya akhir menyesuaikan rute/tol aktual.', W / 2, 1280);
+      ctx.fillStyle = '#0D254F';
+      ctx.font = '700 20px Inter, sans-serif';
+      ctx.fillText('Terima kasih telah menggunakan Go Exspress Sangkura · DriveKas', W / 2, 1314);
+
+      // Export JPG
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `Quote_GoExspress_Sangkura_${now.toISOString().slice(0, 10)}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => document.body.removeChild(a), 150);
+      showToast('Struk JPG berhasil disimpan!');
     }
