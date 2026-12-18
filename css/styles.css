@@ -1,1 +1,81 @@
-
+/* DriveKas — Custom BookCabin-inspired Theme Styles */
+* { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F6FA;
+      color: #0D254F;
+      overflow-x: hidden;
+    }
+    /* Signature BookCabin navy-to-peach hero backdrop */
+    .hero-gradient {
+      background:
+        radial-gradient(110% 80% at 15% -10%, rgba(45, 96, 179, 0.45) 0%, rgba(13, 37, 79, 0) 60%),
+        radial-gradient(80% 70% at 90% 5%, rgba(61, 105, 180, 0.28) 0%, rgba(13, 37, 79, 0) 58%),
+        linear-gradient(180deg, #0B2147 0%, #123163 40%, #3E5377 64%, #C7A497 82%, #F4C8A5 93%, #F4F6FA 100%);
+    }
+    .navy-header {
+      background:
+        radial-gradient(circle at 88% 18%, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 42%),
+        radial-gradient(circle at 12% 10%, rgba(56,110,198,0.28) 0%, rgba(13,37,79,0) 48%),
+        linear-gradient(135deg, #0B2147 0%, #153973 100%);
+    }
+    .club-bg {
+      background:
+        linear-gradient(180deg, #0D254F 0%, #163973 24%, #8093B2 50%, #F4C9A8 76%, #F4F6FA 100%);
+    }
+    .orange-banner {
+      background:
+        radial-gradient(circle at 88% 20%, rgba(255, 224, 178, 0.35) 0%, rgba(255, 152, 0, 0) 55%),
+        linear-gradient(125deg, #F58A28 0%, #F06A14 55%, #DC5309 100%);
+    }
+    .orange-fab {
+      background: linear-gradient(145deg, #FF8330 0%, #E85E08 100%);
+    }
+    .peach-card {
+      background:
+        radial-gradient(circle at 95% 80%, rgba(255, 174, 92, 0.32) 0%, rgba(255,255,255,0) 55%),
+        linear-gradient(135deg, #FFF7EE 0%, #FFE4C4 100%);
+    }
+    .arch-card {
+      border-radius: 999px 999px 24px 24px;
+    }
+    .arch-bg-0 {
+      background: linear-gradient(180deg, #1E478C 0%, #0D254F 100%);
+    }
+    .arch-bg-1 {
+      background: linear-gradient(180deg, #0F766E 0%, #0D254F 100%);
+    }
+    .arch-bg-2 {
+      background: linear-gradient(180deg, #C2410C 0%, #431407 100%);
+    }
+    .arch-bg-3 {
+      background: linear-gradient(180deg, #1D4ED8 0%, #172554 100%);
+    }
+    .hero-arc {
+      border: 1.5px solid rgba(255, 255, 255, 0.11);
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .leaflet-container { font-family: 'Inter', system-ui, sans-serif; z-index: 1; }
+    .custom-pin {
+      display: flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; border-radius: 9999px;
+      border: 3px solid #ffffff; color: #ffffff; font-weight: 800; font-size: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+    .slide-up {
+      animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
