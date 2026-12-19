@@ -382,14 +382,16 @@ const offState = {
       const rate = Math.max(0, Number(document.getElementById('off-rate-km').value) || 0);
       const tollManual = Math.max(0, Number(document.getElementById('off-toll-manual').value) || 0);
       const extraFee = Math.max(0, Number(document.getElementById('off-extra-fee').value) || 0);
+      const waitEl = document.getElementById('off-wait-fee');
+      const waitFee = Math.max(0, Number(waitEl ? waitEl.value : 0) || 0);
       const tollChecked = TOLL_RATES_2026.filter(t => offState.selectedTolls.has(t.id)).reduce((a, t) => a + t.price, 0);
       const totalToll = tollChecked + tollManual;
 
       const billKm = offState.distMode === 'total' ? (offState.leg1Km + offState.leg2Km) : offState.leg2Km;
       const billMin = offState.distMode === 'total' ? (offState.leg1Min + offState.leg2Min) : offState.leg2Min;
       const fareDist = Math.round(billKm * rate);
-      const total = fareDist + totalToll + extraFee;
-      return { rate, billKm, billMin, fareDist, totalToll, extraFee, total };
+      const total = fareDist + totalToll + extraFee + waitFee;
+      return { rate, billKm, billMin, fareDist, totalToll, extraFee, waitFee, total };
     }
 
     function updateOfflinePricing() {
@@ -404,6 +406,8 @@ const offState = {
       document.getElementById('off-fare-dist').textContent = fmtRp(p.fareDist);
       document.getElementById('off-fare-toll').textContent = fmtRp(p.totalToll);
       document.getElementById('off-fare-extra').textContent = fmtRp(p.extraFee);
+      const waitOut = document.getElementById('off-fare-wait');
+      if (waitOut) waitOut.textContent = fmtRp(p.waitFee);
       document.getElementById('off-total-price').textContent = fmtRp(p.total);
     }
 
@@ -472,7 +476,7 @@ const offState = {
         });
       });
 
-      ['off-rate-km', 'off-toll-manual', 'off-extra-fee'].forEach(id => {
+      ['off-rate-km', 'off-toll-manual', 'off-extra-fee', 'off-wait-fee'].forEach(id => {
         document.getElementById(id).addEventListener('input', updateOfflinePricing);
       });
 
@@ -492,6 +496,7 @@ const offState = {
         offState.selectedTolls.clear();
         document.getElementById('off-toll-manual').value = 0;
         document.getElementById('off-extra-fee').value = 0;
+        const wf = document.getElementById('off-wait-fee'); if (wf) wf.value = 0;
         document.getElementById('off-cust-name').value = '';
         renderTollCheckboxes();
         setActivePoint('start');
@@ -522,9 +527,10 @@ const offState = {
           `Jemput: ${offState.points.pickup ? offState.points.pickup.label : '-'}`,
           `Tujuan: ${offState.points.dropoff ? offState.points.dropoff.label : '-'}`,
           `Jarak dihitung: ${fmtKm(p.billKm)} (${offState.distMode === 'total' ? 'Jemput + Antar' : 'Antar Saja'})`,
-          `Biaya Jarak (${fmtRp(p.rate)}/km): ${fmtRp(p.fareDist)}`,
-          `Estimasi Tol (Gol. I): ${fmtRp(p.totalToll)}${tollNames ? ' [' + tollNames + ']' : ''}`,
-          p.extraFee > 0 ? `Parkir / Lainnya: ${fmtRp(p.extraFee)}` : '',
+          `Biaya Perjalanan: ${fmtRp(p.fareDist)}`,
+          `Biaya Tol: ${fmtRp(p.totalToll)}`,
+          `Biaya Parkir: ${fmtRp(p.extraFee)}`,
+          `Biaya Tunggu: ${fmtRp(p.waitFee)}`,
           `*Total Estimasi: ${fmtRp(p.total)}*`
         ].filter(Boolean).join('\n');
 
@@ -818,27 +824,27 @@ const offState = {
       ctx.fillText('RINCIAN BIAYA', 96, y);
       y += 40;
 
-      const tollNames = TOLL_RATES_2026.filter(t => offState.selectedTolls.has(t.id)).map(t => t.name.replace(/\s*\(.*?\)/, ''));
       const rows = [
-        { k: `Biaya Jarak (${fmtKm(p.billKm)} × ${fmtRp(p.rate)})`, v: fmtRp(p.fareDist) },
-        { k: `Estimasi Tol Gol. I${tollNames.length ? ' (' + tollNames.slice(0, 2).join(', ') + (tollNames.length > 2 ? ', +' + (tollNames.length - 2) : '') + ')' : ''}`, v: fmtRp(p.totalToll) }
+        { k: 'Biaya Perjalanan', v: fmtRp(p.fareDist) },
+        { k: 'Biaya Tol', v: fmtRp(p.totalToll) },
+        { k: 'Biaya Parkir', v: fmtRp(p.extraFee) },
+        { k: 'Biaya Tunggu', v: fmtRp(p.waitFee) }
       ];
-      if (p.extraFee > 0) rows.push({ k: 'Parkir / Biaya Lainnya', v: fmtRp(p.extraFee) });
 
       rows.forEach(r => {
         ctx.fillStyle = '#334155';
         ctx.font = '600 23px Inter, sans-serif';
-        ctx.fillText(r.k.length > 44 ? r.k.slice(0, 43) + '…' : r.k, 96, y);
+        ctx.fillText(r.k, 96, y);
         ctx.textAlign = 'right';
         ctx.fillStyle = '#0D254F';
         ctx.font = '700 25px Inter, sans-serif';
         ctx.fillText(r.v, W - 96, y);
         ctx.textAlign = 'left';
-        y += 48;
+        y += 42;
       });
 
       // Total Orange Banner Card
-      const totalY = Math.max(y + 18, 1046);
+      const totalY = Math.max(y + 14, 1068);
       const totGrad = ctx.createLinearGradient(96, totalY, W - 96, totalY + 136);
       totGrad.addColorStop(0, '#F58A28');
       totGrad.addColorStop(1, '#DC5309');
