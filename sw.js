@@ -1,5 +1,5 @@
 // DriveKas · Go Exspress Sangkura — Service Worker (PWA)
-const CACHE_NAME = 'drivekas-pwa-v4';
+const CACHE_NAME = 'drivekas-pwa-v5';
 const APP_SHELL = [
   './',
   './index.html',
