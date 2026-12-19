@@ -366,47 +366,145 @@
           </p>
         </div>
 
+        <!-- Customer Info Card (Top) -->
+        <div class="bg-white rounded-[24px] shadow-card p-4 sm:p-5 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center shrink-0">
+              <i data-lucide="user" class="w-4 h-4"></i>
+            </span>
+            <h2 class="text-sm sm:text-base font-bold text-navy-900">Data Pelanggan</h2>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="off-cust-name" class="block text-xs font-semibold text-slate-600 mb-1">Nama Pelanggan</label>
+              <input id="off-cust-name" type="text" placeholder="Contoh: Budi Santoso" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-navy-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
+            </div>
+            <div>
+              <label for="off-cust-phone" class="block text-xs font-semibold text-slate-600 mb-1">Nomor Telepon</label>
+              <input id="off-cust-phone" type="tel" placeholder="Contoh: 0812xxxxxxxx" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-navy-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
+            </div>
+          </div>
+        </div>
+
         <!-- Point Selector & Search Card -->
         <div class="bg-white rounded-[24px] shadow-card p-4 sm:p-5 space-y-3.5">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm sm:text-base font-bold text-navy-900">1. Tentukan 3 Titik Perjalanan</h2>
+            <h2 class="text-sm sm:text-base font-bold text-navy-900">1. Tentukan Titik Perjalanan</h2>
             <span class="text-[11px] text-slate-500">Pilih titik lalu ketuk peta / cari</span>
           </div>
 
-          <!-- 3 Point Rows -->
-          <div class="space-y-2.5">
-            <!-- Titik Mulai -->
-            <div data-point-row="start" class="point-row rounded-2xl border-2 border-navy-900 bg-navy-50/60 p-3 cursor-pointer transition">
+          <!-- Multi-Stop Point Rows (Mulai, Jemput, Tujuan 1-4, Tujuan Akhir) -->
+          <div class="space-y-2">
+            <div data-point-row="start" class="point-row rounded-2xl border-2 border-navy-900 bg-navy-50/60 p-2.5 sm:p-3 cursor-pointer transition">
               <div class="flex items-center gap-2.5">
                 <span class="w-7 h-7 rounded-full bg-navy-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">M</span>
                 <div class="flex-1 min-w-0">
-                  <label class="block text-[10.5px] font-bold uppercase tracking-wider text-navy-900">Titik Mulai (Posisi Driver)</label>
-                  <input id="off-start-label" type="text" placeholder="Ketuk peta atau cari lokasi mulai..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                  <label class="block text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-navy-900">Titik Mulai (Posisi Driver)</label>
+                  <input id="off-start-label" type="text" placeholder="Ketuk peta, cari, atau GPS..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
                 </div>
-                <button type="button" id="btn-gps-start" title="Gunakan GPS Saya" class="px-2.5 py-1.5 rounded-full bg-white hover:bg-brand-50 text-navy-900 border border-slate-200 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition">
-                  <i data-lucide="crosshair" class="w-3.5 h-3.5 text-brand-500"></i> GPS
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  
+                  <button type="button" data-gps-point="start" title="Gunakan GPS" class="px-2.5 py-1.5 rounded-full bg-white hover:bg-brand-50 text-navy-900 border border-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 transition">
+                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-brand-500"></i> GPS
+                  </button>
+                </div>
               </div>
             </div>
-
-            <!-- Titik Jemput -->
-            <div data-point-row="pickup" class="point-row rounded-2xl border border-slate-200 bg-slate-50/60 p-3 cursor-pointer transition">
+            <div data-point-row="pickup" class="point-row rounded-2xl border border-slate-200 bg-slate-50/60 p-2.5 sm:p-3 cursor-pointer transition">
               <div class="flex items-center gap-2.5">
                 <span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">J</span>
                 <div class="flex-1 min-w-0">
-                  <label class="block text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">Titik Jemput Pelanggan</label>
-                  <input id="off-pickup-label" type="text" placeholder="Ketuk peta atau cari alamat jemput..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                  <label class="block text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">Titik Jemput</label>
+                  <input id="off-pickup-label" type="text" placeholder="Ketuk peta, cari, atau GPS..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  
+                  <button type="button" data-gps-point="pickup" title="Gunakan GPS" class="px-2.5 py-1.5 rounded-full bg-white hover:bg-brand-50 text-navy-900 border border-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 transition">
+                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-brand-500"></i> GPS
+                  </button>
                 </div>
               </div>
             </div>
-
-            <!-- Titik Tujuan -->
-            <div data-point-row="dropoff" class="point-row rounded-2xl border border-slate-200 bg-slate-50/60 p-3 cursor-pointer transition">
+            <div data-point-row="stop1" class="point-row rounded-2xl border border-slate-200 bg-slate-50/60 p-2.5 sm:p-3 cursor-pointer transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">1</span>
+                <div class="flex-1 min-w-0">
+                  <label class="block text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-blue-700">Titik Tujuan Pertama (Opsional)</label>
+                  <input id="off-stop1-label" type="text" placeholder="Tambah tujuan ke-1..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-clear-point="stop1" title="Hapus Titik" class="w-7 h-7 rounded-full bg-white hover:bg-red-50 text-slate-400 hover:text-red-500 border border-slate-200 flex items-center justify-center shrink-0 transition">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+                  <button type="button" data-gps-point="stop1" title="Gunakan GPS" class="px-2.5 py-1.5 rounded-full bg-white hover:bg-brand-50 text-navy-900 border border-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 transition">
+                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-brand-500"></i> GPS
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div data-point-row="stop2" class="point-row rounded-2xl border border-slate-200 bg-slate-50/60 p-2.5 sm:p-3 cursor-pointer transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">2</span>
+                <div class="flex-1 min-w-0">
+                  <label class="block text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-indigo-700">Titik Tujuan Kedua (Opsional)</label>
+                  <input id="off-stop2-label" type="text" placeholder="Tambah tujuan ke-2..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-clear-point="stop2" title="Hapus Titik" class="w-7 h-7 rounded-full bg-white hover:bg-red-50 text-slate-400 hover:text-red-500 border border-slate-200 flex items-center justify-center shrink-0 transition">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+                  <button type="button" data-gps-point="stop2" title="Gunakan GPS" class="px-2.5 py-1.5 rounded-full bg-white hover:bg-brand-50 text-navy-900 border border-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 transition">
+                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-brand-500"></i> GPS
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div data-point-row="stop3" class="point-row rounded-2xl border border-slate-200 bg-slate-50/60 p-2.5 sm:p-3 cursor-pointer transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-violet-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">3</span>
+                <div class="flex-1 min-w-0">
+                  <label class="block text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-violet-700">Titik Tujuan Ketiga (Opsional)</label>
+                  <input id="off-stop3-label" type="text" placeholder="Tambah tujuan ke-3..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-clear-point="stop3" title="Hapus Titik" class="w-7 h-7 rounded-full bg-white hover:bg-red-50 text-slate-400 hover:text-red-500 border border-slate-200 flex items-center justify-center shrink-0 transition">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+                  <button type="button" data-gps-point="stop3" title="Gunakan GPS" class="px-2.5 py-1.5 rounded-full bg-white hover:bg-brand-50 text-navy-900 border border-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 transition">
+                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-brand-500"></i> GPS
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div data-point-row="stop4" class="point-row rounded-2xl border border-slate-200 bg-slate-50/60 p-2.5 sm:p-3 cursor-pointer transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">4</span>
+                <div class="flex-1 min-w-0">
+                  <label class="block text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-rose-700">Titik Tujuan Keempat (Opsional)</label>
+                  <input id="off-stop4-label" type="text" placeholder="Tambah tujuan ke-4..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-clear-point="stop4" title="Hapus Titik" class="w-7 h-7 rounded-full bg-white hover:bg-red-50 text-slate-400 hover:text-red-500 border border-slate-200 flex items-center justify-center shrink-0 transition">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+                  <button type="button" data-gps-point="stop4" title="Gunakan GPS" class="px-2.5 py-1.5 rounded-full bg-white hover:bg-brand-50 text-navy-900 border border-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 transition">
+                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-brand-500"></i> GPS
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div data-point-row="dropoff" class="point-row rounded-2xl border border-slate-200 bg-slate-50/60 p-2.5 sm:p-3 cursor-pointer transition">
               <div class="flex items-center gap-2.5">
                 <span class="w-7 h-7 rounded-full bg-brand-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0">T</span>
                 <div class="flex-1 min-w-0">
-                  <label class="block text-[10.5px] font-bold uppercase tracking-wider text-brand-600">Titik Tujuan Akhir</label>
-                  <input id="off-dropoff-label" type="text" placeholder="Ketuk peta atau cari lokasi tujuan..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                  <label class="block text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-brand-600">Titik Tujuan Akhir</label>
+                  <input id="off-dropoff-label" type="text" placeholder="Ketuk peta, cari, atau GPS..." class="w-full bg-transparent text-xs sm:text-sm font-semibold text-navy-900 outline-none placeholder:text-slate-400" />
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  
+                  <button type="button" data-gps-point="dropoff" title="Gunakan GPS" class="px-2.5 py-1.5 rounded-full bg-white hover:bg-brand-50 text-navy-900 border border-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 transition">
+                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-brand-500"></i> GPS
+                  </button>
                 </div>
               </div>
             </div>
@@ -539,9 +637,6 @@
               <p id="off-fare-wait" class="font-bold mt-0.5">Rp 0</p>
             </div>
           </div>
-
-          <!-- Customer Name Optional -->
-          <input id="off-cust-name" type="text" placeholder="Nama pelanggan / catatan tambahan (opsional)" class="w-full bg-white/15 placeholder:text-white/70 text-white border border-white/25 rounded-full px-4 py-2.5 text-xs sm:text-sm outline-none focus:bg-white/25" />
 
           <!-- Actions -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
