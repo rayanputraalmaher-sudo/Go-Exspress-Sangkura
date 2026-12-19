@@ -4,6 +4,7 @@ let state = loadState();
     let activeKeuanganSub = 'pengeluaran';
     let selectedMonth = '2026-12';
     let orderMonthFilter = 'all';
+let orderDateFilter = '';
     let orderPlatformFilter = 'all';
     let orderSearch = '';
     let expenseMonthFilter = 'all';

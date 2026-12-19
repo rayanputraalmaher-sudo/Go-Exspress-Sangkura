@@ -186,9 +186,43 @@
     // AKTIVITAS (ORDERS)
     // =========================================================================
     function renderAktivitas() {
+      // Build quick date pills from active dates in selected month (or all)
+      const dateSet = new Set();
+      const matchMonth = d => orderMonthFilter === 'all' || (d && d.startsWith(orderMonthFilter));
+      state.orders.forEach(o => { if (o.tanggal && matchMonth(o.tanggal)) dateSet.add(o.tanggal); });
+      state.expenses.forEach(e => { if (e.tanggal && matchMonth(e.tanggal)) dateSet.add(e.tanggal); });
+      state.services.forEach(s => { if (s.tanggal && matchMonth(s.tanggal)) dateSet.add(s.tanggal); });
+      const availableDates = Array.from(dateSet).sort().reverse();
+
+      const dateInput = document.getElementById('order-date-filter');
+      if (dateInput) dateInput.value = orderDateFilter || '';
+
+      const datePillsWrap = document.getElementById('date-filter-pills');
+      if (datePillsWrap) {
+        const allActive = !orderDateFilter;
+        datePillsWrap.innerHTML =
+          `<button type="button" data-dfilter="" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition ${allActive ? 'bg-brand-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">Semua Tgl</button>` +
+          availableDates.slice(0, 31).map(dt => {
+            const active = orderDateFilter === dt;
+            const shortLbl = fmtDateShort(dt).replace(/\s\d{4}$/, '');
+            return `<button type="button" data-dfilter="${dt}" class="px-3 py-1.5 rounded-full text-[11px] font-semibold shrink-0 transition ${active ? 'bg-brand-500 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${shortLbl}</button>`;
+          }).join('');
+        datePillsWrap.querySelectorAll('button[data-dfilter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            orderDateFilter = btn.dataset.dfilter;
+            renderAktivitas();
+          });
+        });
+      }
+
+      const periodMatch = d => {
+        if (orderDateFilter) return d === orderDateFilter;
+        return matchMonth(d);
+      };
+
       const q = orderSearch.trim().toLowerCase();
       const filtered = state.orders.filter(o => {
-        if (orderMonthFilter !== 'all' && !(o.tanggal || '').startsWith(orderMonthFilter)) return false;
+        if (!periodMatch(o.tanggal)) return false;
         if (orderPlatformFilter !== 'all' && o.platform !== orderPlatformFilter) return false;
         if (q) {
           const hay = `${o.platform} ${o.layanan} ${o.metode} ${o.catatan} ${o.rute} ${o.tanggal}`.toLowerCase();
@@ -204,13 +238,66 @@
           : 'px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition';
       });
 
+      const periodExpenses = state.expenses.filter(e => periodMatch(e.tanggal));
+      const periodServices = state.services.filter(s => periodMatch(s.tanggal));
       const sumTotal = filtered.reduce((a, o) => a + orderTotal(o), 0);
+      const sumExp = periodExpenses.reduce((a, e) => a + (Number(e.jumlah) || 0), 0);
+      const sumSrv = periodServices.reduce((a, s) => a + (Number(s.biaya) || 0), 0);
+      const sumCost = sumExp + sumSrv;
+      const sumNet = sumTotal - sumCost;
       const sumKm = filtered.reduce((a, o) => a + (Number(o.km) || 0), 0);
-      document.getElementById('aktivitas-header-sub').textContent = `${filtered.length} order ditampilkan`;
+      const periodLabel = orderDateFilter ? fmtDateShort(orderDateFilter) : fmtMonthLabel(orderMonthFilter);
+
+      document.getElementById('aktivitas-header-sub').textContent = `${periodLabel} · ${filtered.length} order ditampilkan`;
       document.getElementById('orders-summary-bar').innerHTML = `
-        <span class="text-slate-500 font-medium">${filtered.length} order · <strong class="text-navy-900">${fmtKm(sumKm)}</strong></span>
-        <span class="font-extrabold text-emerald-600">${fmtRp(sumTotal)}</span>
+        <div class="flex items-center justify-between text-[11px] sm:text-xs text-slate-500">
+          <span class="font-semibold text-navy-900">${periodLabel}</span>
+          <span>${filtered.length} order · <strong class="text-navy-900">${fmtKm(sumKm)}</strong></span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-2.5 text-center">
+            <p class="text-[10px] font-semibold text-emerald-700">Penerimaan</p>
+            <p class="text-xs sm:text-sm font-extrabold text-emerald-700 mt-0.5">${fmtRp(sumTotal)}</p>
+          </div>
+          <div class="bg-brand-50 border border-brand-100 rounded-2xl p-2.5 text-center">
+            <p class="text-[10px] font-semibold text-brand-600">Pengeluaran${sumSrv > 0 ? ' + Servis' : ''}</p>
+            <p class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5">${fmtRp(sumCost)}</p>
+          </div>
+          <div class="${sumNet >= 0 ? 'bg-navy-50 border-navy-100' : 'bg-red-50 border-red-100'} border rounded-2xl p-2.5 text-center">
+            <p class="text-[10px] font-semibold ${sumNet >= 0 ? 'text-navy-900' : 'text-red-700'}">Bersih</p>
+            <p class="text-xs sm:text-sm font-extrabold ${sumNet >= 0 ? 'text-navy-900' : 'text-red-600'} mt-0.5">${fmtRp(sumNet)}</p>
+          </div>
+        </div>
       `;
+
+      // Show itemized expenses/services when a specific single date is selected
+      const expBox = document.getElementById('orders-daily-expenses');
+      if (expBox) {
+        if (orderDateFilter && (periodExpenses.length > 0 || periodServices.length > 0)) {
+          expBox.classList.remove('hidden');
+          const rows = [
+            ...periodExpenses.map(e => ({ label: e.kategori + (e.keterangan ? ' · ' + e.keterangan : ''), amt: e.jumlah })),
+            ...periodServices.map(s => ({ label: 'Servis: ' + s.jenis + (s.detail ? ' · ' + s.detail : ''), amt: s.biaya }))
+          ];
+          expBox.innerHTML = `
+            <div class="bg-white rounded-[20px] shadow-card p-3.5 space-y-2 border border-brand-100">
+              <div class="flex items-center justify-between">
+                <p class="text-[11px] font-bold uppercase tracking-wide text-brand-600">Rincian Pengeluaran ${fmtDateShort(orderDateFilter)}</p>
+                <span class="text-xs font-extrabold text-brand-600">${fmtRp(sumCost)}</span>
+              </div>
+              <div class="divide-y divide-slate-100 text-xs">
+                ${rows.map(r => `
+                  <div class="py-1.5 flex items-center justify-between gap-2">
+                    <span class="text-slate-600 truncate">${escapeHtml(r.label)}</span>
+                    <span class="font-bold text-navy-900 shrink-0">${fmtRp(r.amt)}</span>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        } else {
+          expBox.classList.add('hidden');
+          expBox.innerHTML = '';
+        }
+      }
 
       const list = document.getElementById('orders-list');
       if (filtered.length === 0) {
@@ -616,16 +703,40 @@
 
       // Aktivitas filters
       document.getElementById('order-search').addEventListener('input', e => { orderSearch = e.target.value; renderAktivitas(); });
-      document.getElementById('order-month-filter').addEventListener('change', e => { orderMonthFilter = e.target.value; renderAktivitas(); });
+      document.getElementById('order-month-filter').addEventListener('change', e => {
+        orderMonthFilter = e.target.value;
+        if (orderDateFilter && orderMonthFilter !== 'all' && !orderDateFilter.startsWith(orderMonthFilter)) {
+          orderDateFilter = '';
+        }
+        renderAktivitas();
+      });
+      const orderDateEl = document.getElementById('order-date-filter');
+      if (orderDateEl) {
+        orderDateEl.addEventListener('change', e => {
+          orderDateFilter = e.target.value || '';
+          if (orderDateFilter && orderDateFilter.length >= 7) {
+            const ym = orderDateFilter.slice(0, 7);
+            const mSel = document.getElementById('order-month-filter');
+            if (Array.from(mSel.options).some(opt => opt.value === ym)) {
+              orderMonthFilter = ym;
+              mSel.value = ym;
+            }
+          }
+          renderAktivitas();
+        });
+      }
       document.querySelectorAll('#platform-filter-pills button').forEach(btn => {
         btn.addEventListener('click', () => { orderPlatformFilter = btn.dataset.pfilter; renderAktivitas(); });
       });
       document.getElementById('btn-reset-order-filter').addEventListener('click', () => {
         orderSearch = '';
         orderMonthFilter = 'all';
+        orderDateFilter = '';
         orderPlatformFilter = 'all';
         document.getElementById('order-search').value = '';
         document.getElementById('order-month-filter').value = 'all';
+        const dEl = document.getElementById('order-date-filter');
+        if (dEl) dEl.value = '';
         renderAktivitas();
         showToast('Filter direset');
       });
