@@ -174,6 +174,33 @@ const offState = {
         return;
       }
 
+      // Detect short Google Maps links (maps.app.goo.gl / goo.gl/maps) that hide coords behind an HTTP redirect
+      if (/^https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\//i.test(q)) {
+        const safeUrl = q.replace(/"/g, '&quot;');
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="p-3.5 space-y-2.5 bg-amber-50/80 text-navy-900">
+            <p class="font-bold text-xs text-amber-900">Link pendek Google Maps terdeteksi</p>
+            <p class="text-[11px] text-amber-800 leading-relaxed">
+              Koordinat tersembunyi di balik link pendek. Ketuk <strong>Buka Link</strong> di bawah, tunggu terbuka penuh di Chrome, lalu salin <strong>URL panjang</strong> dari kolom alamat (atau tekan tahan pin merah untuk menyalin koordinat) dan tempel kembali di kotak ini.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <a href="${safeUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-brand-500 hover:bg-brand-600 text-white text-[11px] font-bold px-3.5 py-2 rounded-full transition">Buka Link Google Maps ↗</a>
+              <button type="button" id="btn-clear-shortlink" class="bg-white border border-amber-300 text-amber-900 text-[11px] font-semibold px-3.5 py-2 rounded-full hover:bg-amber-100 transition">Hapus & Tempel Ulang</button>
+            </div>
+          </div>`;
+        const clrBtn = document.getElementById('btn-clear-shortlink');
+        if (clrBtn) {
+          clrBtn.addEventListener('click', () => {
+            const inp = document.getElementById('off-search-input');
+            inp.value = '';
+            inp.focus();
+            box.classList.add('hidden');
+          });
+        }
+        return;
+      }
+
       box.classList.remove('hidden');
       box.innerHTML = `<div class="p-3 text-slate-500">Mencari "${escapeHtml(q)}" di Photon & OpenStreetMap...</div>`;
 
